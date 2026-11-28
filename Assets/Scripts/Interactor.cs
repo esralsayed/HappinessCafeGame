@@ -1,16 +1,15 @@
 // =====================================================================
 // Interactor.cs
 // ---------------------------------------------------------------------
-// Lets the player USE things by aiming the dot in the centre of the screen.
-//   - Left-click or E on an Interactable runs its onInteract event
-//     (BrewingStation hooks itself onto that event).
-//   - Left-click is ignored on objects with a Draggable: those are grabbed by
-//     DragController instead, so one click never both uses and grabs.
-//   - Nothing happens while someone is talking or a menu is open (PlayerController.InputBlocked).
-//   - CurrentTarget always holds the Interactable the dot is aimed at (or null)
-//     and OnTargetChanged fires when it changes: used later by the glow and
-//     the contextual prompt ("Click: Grind").
-// Aims exactly like DragController: a ray from the centre of the camera view.
+// Lets the player USE things by pointing at them with the mouse.
+//   - A quick click (PointerInput.Clicked, on release) or E on an Interactable
+//     runs its onInteract event (BrewingStation hooks itself onto that event).
+//   - Dragging (looking around) never uses or highlights anything.
+//   - Nothing is picked while the pointer is on a screen button or outside the
+//     game, or while someone is talking or a menu is open (InputBlocked).
+//   - CurrentTarget always holds the Interactable under the pointer (or null)
+//     and OnTargetChanged fires when it changes: used by the tutorial, the
+//     contextual prompt ("Click: Grind") and the guide.
 // =====================================================================
 using System;
 using UnityEngine;
@@ -23,7 +22,7 @@ public class Interactor : MonoBehaviour
     [Tooltip("Left mouse button uses things (E always works as a backup).")]
     public bool allowClick = true;
 
-    /// <summary>The Interactable the centre dot is aimed at right now, or null.</summary>
+    /// <summary>The Interactable under the pointer right now, or null.</summary>
     public Interactable CurrentTarget { get; private set; }
 
     /// <summary>Fired when CurrentTarget changes (passes the new target, possibly null).</summary>
@@ -38,29 +37,27 @@ public class Interactor : MonoBehaviour
         if (cam == null) cam = Camera.main;
     }
 
-    /// <summary>Each frame: update what is aimed at, then use it on click / E.</summary>
+    /// <summary>Each frame: update what is pointed at, then use it on click / E.</summary>
     void Update()
     {
         if (cam == null) { cam = Camera.main; if (cam == null) return; }
 
-        // 1. What is the dot aimed at?
+        // 1. What is under the pointer?
         Interactable aimed = null;
-        bool aimedIsDraggable = false;
-        if (!PlayerController.InputBlocked)
+        Vector3 mouse = Input.mousePosition;
+        if (!PlayerController.InputBlocked && !PointerInput.IsDragging &&
+            cam.pixelRect.Contains(mouse) && !PointerInput.IsOverControl(mouse))
         {
-            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            Ray ray = cam.ScreenPointToRay(mouse);
             if (Physics.Raycast(ray, out RaycastHit hit, reach))
-            {
                 aimed = hit.collider.GetComponentInParent<Interactable>();
-                aimedIsDraggable = hit.collider.GetComponentInParent<Draggable>() != null;
-            }
         }
         SetTarget(aimed);
 
         // 2. Use it.
         if (aimed == null) return;
         bool pressedE = Input.GetKeyDown(KeyCode.E);
-        bool clicked = allowClick && Input.GetMouseButtonDown(0) && !aimedIsDraggable;
+        bool clicked = allowClick && PointerInput.Clicked;
         if (pressedE || clicked) aimed.onInteract.Invoke();
     }
 

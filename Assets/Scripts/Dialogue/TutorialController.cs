@@ -140,13 +140,20 @@ public class TutorialController : MonoBehaviour
 
         IsRunning = true;
         session.CancelDrink();   // drop any test drink
-        if (intro == null || !DialogueManager.Instance.Play(intro, recipe, null, StartDrink))
-            StartDrink();
+        StartCoroutine(PlayIntroWhenFree());
     }
 
     // -----------------------------------------------------------------
     // Flow
     // -----------------------------------------------------------------
+
+    /// <summary>Waits for any open conversation (e.g. a note being read), then plays the intro.</summary>
+    private System.Collections.IEnumerator PlayIntroWhenFree()
+    {
+        while (DialogueManager.Instance.IsPlaying) yield return null;
+        if (intro == null || !DialogueManager.Instance.Play(intro, recipe, null, StartDrink))
+            StartDrink();
+    }
 
     /// <summary>After the intro: guided drink + first step line.</summary>
     private void StartDrink()
@@ -199,7 +206,9 @@ public class TutorialController : MonoBehaviour
     /// <summary>Guided mode refused a click: Grandma repeats herself.</summary>
     private void HandleWrongMove(RecipeStep expected)
     {
-        if (stepping) RepeatLine();
+        if (!stepping) return;
+        AudioManager.Play(Sfx.TryAgain);
+        RepeatLine();
     }
 
     /// <summary>The lesson drink was served: outro, then finished.</summary>
@@ -208,6 +217,7 @@ public class TutorialController : MonoBehaviour
         if (!stepping || !result.guided) return;
         stepping = false;
         Unsubscribe();
+        AudioManager.Play(Sfx.GreatJob);
         DialogueManager.Instance.Hide();
         if (outro == null || !DialogueManager.Instance.Play(outro, recipe, null, Finish))
             Finish();
@@ -218,6 +228,8 @@ public class TutorialController : MonoBehaviour
     {
         IsRunning = false;
         lineIndex = -1;
+        // The taught recipe now shows in the Recipe Book (and counts as known).
+        if (StoryStateManager.Instance != null) StoryStateManager.Instance.UnlockRecipe(recipe.id);
         Debug.Log("[Tutorial] Finished: " + recipe.displayName);
         OnTutorialFinished?.Invoke();
         onTutorialFinished?.Invoke();

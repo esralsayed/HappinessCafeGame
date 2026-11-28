@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 2345851302984817812}
   - component: {fileID: 1300264591214683932}
   - component: {fileID: 6925312336405839563}
-  - component: {fileID: 280750633827916817}
+  - component: {fileID: 4017730423046108287}
   m_Layer: 2
   m_Name: Barista
   m_TagString: Player
@@ -91,7 +91,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Interactor
   reach: 4.5
   allowClick: 1
---- !u!114 &280750633827916817
+--- !u!114 &4017730423046108287
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -100,11 +100,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 5263223039485678418}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3fe0e15957a03c64d88cb7a803a95f6b, type: 3}
+  m_Script: {fileID: 11500000, guid: c2d9b53521a7ab743afec7ec9e38fafb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DragController
-  reach: 4
-  holdDistance: 1.5
+  m_EditorClassIdentifier: Assembly-CSharp::PointerInput
+  dragThreshold: 8
 --- !u!1 &7255281353549972262
 GameObject:
   m_ObjectHideFlags: 0

@@ -4,18 +4,21 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Drives the HomeMenu prefab (start page + menu 2). It sits on the always-active HomeMenu root.
 ///
-/// In the MainMenu scene (no PlayerController) it only handles the "Start Menu" button:
-/// menu 2 -> start page.
+/// In the MainMenu scene (no PlayerController):
+///   - it loads the last played profile if none is loaded, so saved progress is used;
+///   - a new player (no saved profile) sees the title page, others see the start page;
+///   - Start Game / Start New run the prologue; "Start Menu" goes from menu 2 to the start page.
 ///
 /// In a level (a PlayerController exists) the same prefab is the PAUSE menu:
 ///   - both pages start hidden; Esc shows menu 2, Esc again (or Continue playing) hides it;
 ///   - while shown: time stops, the arrow cursor is free and the player is frozen;
 ///   - Esc while the Recipe Book is open closes the book first;
 ///   - "Start Menu" leaves the level for the MainMenu scene and resets the cursor / frozen state.
-/// Buttons call Continue() and StartMenu() (wired inside the prefab).
+/// Buttons call Continue(), StartMenu() and StartNew() (wired inside the prefab).
 /// </summary>
 public class PauseController : MonoBehaviour
 {
+    [SerializeField] private GameObject titlePage;   // new players only (MainMenu)
     [SerializeField] private GameObject startPage;
     [SerializeField] private GameObject menuPage;
     [SerializeField] private RecipeBook recipeBook;
@@ -31,9 +34,37 @@ public class PauseController : MonoBehaviour
         if (pauseButton != null) pauseButton.SetActive(inLevel);
         if (inLevel)
         {
+            if (titlePage != null) titlePage.SetActive(false);
             if (startPage != null) startPage.SetActive(false);
             if (menuPage != null) menuPage.SetActive(false);
         }
+        else ShowFirstPage();
+    }
+
+    /// <summary>MainMenu: restores the last save, then shows the title page (no saves) or the start page.</summary>
+    private void ShowFirstPage()
+    {
+        bool newPlayer = false;
+        var story = StoryStateManager.Instance;
+        if (story != null)
+        {
+            var saves = story.GetAllProfiles();   // most recently played first
+            newPlayer = saves.Count == 0;
+            // no name = nothing loaded (the Inspector field makes HasActiveProfile true even when blank)
+            if (string.IsNullOrEmpty(story.PlayerName) && !newPlayer && !story.LoadLastProfile())
+                story.LoadProfile(saves[0].playerName);
+        }
+        if (titlePage != null) titlePage.SetActive(newPlayer);
+        if (startPage != null) startPage.SetActive(!newPlayer);
+        if (menuPage != null) menuPage.SetActive(false);
+    }
+
+    /// <summary>Start Game (title page) and Start New (start page): runs the prologue.</summary>
+    public void StartNew()
+    {
+        if (inLevel) return;
+        var prologue = FindAnyObjectByType<PrologueController>();   // MainMenu only
+        if (prologue != null) prologue.Begin();
     }
 
     private void OnDisable()
@@ -75,6 +106,7 @@ public class PauseController : MonoBehaviour
         paused = true;
         if (pauseButton != null) pauseButton.SetActive(false);
         menuPage.SetActive(true);
+        AudioManager.Play(Sfx.MenuOpen);
         Time.timeScale = 0f;
         PlayerController.SetUIOpen(true);
     }

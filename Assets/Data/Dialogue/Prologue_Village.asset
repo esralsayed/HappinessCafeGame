@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b001bb1993f45046b990913b93e292a, type: 3}
+  m_Name: Prologue_Village
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueData
+  id: Prologue_Village
+  lines:
+  - speaker: 4
+    text: So I packed my bags and moved to the village, to be near Grandma.
+    setFlag: 
+  - speaker: 4
+    text: She runs a cozy little cafe here. It's quiet, warm, and smells like coffee.
+    setFlag: 
+  - speaker: 0
+    text: There you are, my dear! I'm so happy you're here.
+    setFlag: 
+  - speaker: 0
+    text: I've run this cafe since 1986, and it's time for me to retire.
+    setFlag: 
+  - speaker: 0
+    text: I'm looking to hire a new owner. But first, I want to teach you.
+    setFlag: 
+  - speaker: 4
+    text: Me? Grandma, I don't know anything about coffee!
+    setFlag: 
+  - speaker: 0
+    text: Neither did I when I started. Just give me three days.
+    setFlag: 
+  - speaker: 4
+    text: ...Three days? Okay. I'll try, but I can't promise anything.
+    setFlag: 
+  - speaker: 0
+    text: Trying is all I ask. We start with the basics.
+    setFlag: 
+  requiredFlags: []
+  flagOnEnd: 
+  choices: []

@@ -68,6 +68,7 @@ public class SceneLoader : MonoBehaviour
         if (loading || !CanLoad(index)) return false;
         var level = levels[index];
         Show(level.title, level.recap, level.factRecipe != null ? level.factRecipe.fact : "");
+        AudioManager.Play(Sfx.LevelStart);
         StartCoroutine(LoadRoutine(level.sceneName));
         return true;
     }

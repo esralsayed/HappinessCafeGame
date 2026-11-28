@@ -45,7 +45,7 @@ public class PlayerMove
                 case StepAction.Grind: return "Beans ground";
                 case StepAction.Espresso: return choice == 2 ? "Double shot made" : "Single shot made";
                 case StepAction.Cup: return ((CupSize)choice) + " cup chosen";
-                case StepAction.Steam: return "Milk steamed to " + choice + " °C";
+                case StepAction.Steam: return "Milk steamed to " + choice + " °C and poured";
                 case StepAction.Pour: return "Milk poured";
                 case StepAction.Flavour: return ((Flavour)choice) + " added";
                 case StepAction.Topping: return ((Flavour)choice) + " sprinkled on top";

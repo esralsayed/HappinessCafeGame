@@ -1,0 +1,154 @@
+// =====================================================================
+// AudioManager.cs
+// ---------------------------------------------------------------------
+// Plays all game sound. Lives on the Audio prefab inside HomeMenu, so
+// every scene has one. Clips and volumes are set in the Inspector.
+//
+//   Music    : loops in the Day scenes (scenes with a LevelManager).
+//   Ambience : city / village loops for the prologue, with a crossfade.
+//   Effects  : AudioManager.Play(Sfx.MenuOpen) from any script.
+//              Does nothing if there is no AudioManager.
+//
+// Customer entered, drink served and level complete are picked up from
+// the game's own events, so those scripts need no sound code.
+// =====================================================================
+using System.Collections;
+using UnityEngine;
+
+public enum Sfx { DoorBell, DoorOpen, DoorClose, MenuOpen, DrinkServed, NewRecipe, LevelStart, DayComplete }
+
+public enum Ambience { None, City, Village }
+
+public class AudioManager : MonoBehaviour
+{
+    /// <summary>The AudioManager in the current scene.</summary>
+    public static AudioManager Instance { get; private set; }
+
+    [Header("Sources (inside this prefab)")]
+    [SerializeField] private AudioSource musicSource;
+    [SerializeField] private AudioSource citySource;
+    [SerializeField] private AudioSource villageSource;
+    [SerializeField] private AudioSource effectsSource;
+
+    [Header("Loops")]
+    [SerializeField] private AudioClip levelMusic;
+    [SerializeField] private AudioClip cityAmbience;
+    [SerializeField] private AudioClip villageAmbience;
+
+    [Header("Effects")]
+    [SerializeField] private AudioClip doorBell;
+    [SerializeField] private AudioClip doorOpen;
+    [SerializeField] private AudioClip doorClose;
+    [SerializeField] private AudioClip menuOpen;
+    [SerializeField] private AudioClip drinkServed;
+    [SerializeField] private AudioClip newRecipe;
+    [SerializeField] private AudioClip levelStart;
+    [SerializeField] private AudioClip dayComplete;
+
+    [Header("Volumes")]
+    [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.15f;
+    [Range(0f, 1f)] [SerializeField] private float ambienceVolume = 0.4f;
+    [Range(0f, 1f)] [SerializeField] private float effectsVolume = 0.7f;
+
+    private Coroutine fade;
+    private CustomerSpawner spawner;
+    private OrderManager orders;
+    private LevelManager level;
+
+    private void Awake()
+    {
+        Instance = this;
+    }
+
+    /// <summary>In a Day scene: starts the music and listens to the level's events.</summary>
+    private void Start()
+    {
+        level = LevelManager.Instance;
+        if (level == null) return;   // main menu: no music
+
+        PlayLoop(musicSource, levelMusic, musicVolume);
+
+        level.OnLevelComplete += HandleLevelComplete;
+        orders = OrderManager.Instance;
+        if (orders != null) orders.OnOrderServed += HandleOrderServed;
+        spawner = FindAnyObjectByType<CustomerSpawner>();
+        if (spawner != null) spawner.OnCustomerEntered += HandleCustomerEntered;
+    }
+
+    private void OnDestroy()
+    {
+        if (level != null) level.OnLevelComplete -= HandleLevelComplete;
+        if (orders != null) orders.OnOrderServed -= HandleOrderServed;
+        if (spawner != null) spawner.OnCustomerEntered -= HandleCustomerEntered;
+        if (Instance == this) Instance = null;
+    }
+
+    /// <summary>Plays one sound effect (safe to call from anywhere).</summary>
+    public static void Play(Sfx sound)
+    {
+        if (Instance == null) return;
+        AudioClip clip = Instance.ClipFor(sound);
+        if (clip != null) Instance.effectsSource.PlayOneShot(clip, Instance.effectsVolume);
+    }
+
+    /// <summary>Crossfades to the city or village sound (None fades both out).</summary>
+    public static void SetAmbience(Ambience ambience, float fadeSeconds = 1f)
+    {
+        if (Instance == null) return;
+        if (Instance.fade != null) Instance.StopCoroutine(Instance.fade);
+        Instance.fade = Instance.StartCoroutine(Instance.FadeAmbience(ambience, fadeSeconds));
+    }
+
+    private IEnumerator FadeAmbience(Ambience ambience, float seconds)
+    {
+        float cityTarget = ambience == Ambience.City ? ambienceVolume : 0f;
+        float villageTarget = ambience == Ambience.Village ? ambienceVolume : 0f;
+        if (cityTarget > 0f && !citySource.isPlaying) PlayLoop(citySource, cityAmbience, 0f);
+        if (villageTarget > 0f && !villageSource.isPlaying) PlayLoop(villageSource, villageAmbience, 0f);
+
+        float cityFrom = citySource.volume;
+        float villageFrom = villageSource.volume;
+        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+        {
+            citySource.volume = Mathf.Lerp(cityFrom, cityTarget, t / seconds);
+            villageSource.volume = Mathf.Lerp(villageFrom, villageTarget, t / seconds);
+            yield return null;
+        }
+        citySource.volume = cityTarget;
+        villageSource.volume = villageTarget;
+        if (cityTarget <= 0f) citySource.Stop();
+        if (villageTarget <= 0f) villageSource.Stop();
+        fade = null;
+    }
+
+    private static void PlayLoop(AudioSource source, AudioClip clip, float volume)
+    {
+        if (source == null || clip == null) return;
+        source.clip = clip;
+        source.loop = true;
+        source.volume = volume;
+        source.Play();
+    }
+
+    private AudioClip ClipFor(Sfx sound)
+    {
+        switch (sound)
+        {
+            case Sfx.DoorBell: return doorBell;
+            case Sfx.DoorOpen: return doorOpen;
+            case Sfx.DoorClose: return doorClose;
+            case Sfx.MenuOpen: return menuOpen;
+            case Sfx.DrinkServed: return drinkServed;
+            case Sfx.NewRecipe: return newRecipe;
+            case Sfx.LevelStart: return levelStart;
+            case Sfx.DayComplete: return dayComplete;
+            default: return null;
+        }
+    }
+
+    private void HandleCustomerEntered(Customer customer, VisitKind kind) => Play(Sfx.DoorBell);
+
+    private void HandleOrderServed(RecipeData recipe, int stars, DrinkResult result) => Play(Sfx.DrinkServed);
+
+    private void HandleLevelComplete(int stars) => Play(Sfx.DayComplete);
+}

@@ -15,6 +15,12 @@
 //      the reaction line for those stars, then OnOrderServed fires and
 //      onDone runs.
 //
+// TakeSpecialOrder(special): a story customer (Mrs. Lulu) with the fixed
+// drink and lines from a SpecialOrder file. A wrong/missed step: the
+// customer + Grandma speak, then the same drink starts again (not counted).
+// Correct: 2 or 3 stars, both react, the served flag is set, and the order
+// counts like any rated drink.
+//
 // Only one drink can be made at a time, so orders placed while another
 // is open wait in a queue and start when the current one is served.
 // The guided tutorial drink is ignored (not rated).
@@ -78,6 +84,7 @@ public class OrderManager : MonoBehaviour
         public string line;
         public Action<int> onDone;
         public Transform customer;
+        public SpecialOrder special;   // null = normal customer
     }
 
     private Order current;
@@ -132,8 +139,30 @@ public class OrderManager : MonoBehaviour
             return;
         }
 
-        if (current == null) StartCoroutine(Open(order));
-        else waiting.Enqueue(order);
+        Place(order);
+    }
+
+    /// <summary>
+    /// A story customer orders: fixed drink and lines from the SpecialOrder file.
+    /// onDone(stars) runs only after the drink has been served correctly.
+    /// </summary>
+    public void TakeSpecialOrder(SpecialOrder special, Action<int> onDone = null, Transform customer = null)
+    {
+        if (special == null || special.recipe == null)
+        {
+            Debug.LogWarning("[Orders] Special order is missing or has no recipe.", this);
+            onDone?.Invoke(0);
+            return;
+        }
+        Place(new Order
+        {
+            customerName = special.customerName,
+            recipe = special.recipe,
+            line = special.orderLine,
+            onDone = onDone,
+            customer = customer,
+            special = special
+        });
     }
 
     /// <summary>Stars for a result: 1 = wrong/missing step, 2 = correct but slow, 3 = correct and fast.</summary>
@@ -151,7 +180,7 @@ public class OrderManager : MonoBehaviour
     private IEnumerator Open(Order order)
     {
         current = order;
-        yield return SayLine(order.customerName, order.line, order.recipe);
+        yield return SayCustomer(order, order.line);
         OnOrderTaken?.Invoke(order.customerName, order.recipe);
         session.StartDrink(order.recipe, false);
         Debug.Log("[Orders] " + order.customerName + " ordered " + order.recipe.displayName);
@@ -161,7 +190,8 @@ public class OrderManager : MonoBehaviour
     private void HandleServed(DrinkResult result)
     {
         if (result.guided || current == null) return;
-        StartCoroutine(Close(current, result));
+        if (current.special != null && !result.correct) StartCoroutine(Remake(current, result));
+        else StartCoroutine(Close(current, result));
     }
 
     private IEnumerator Close(Order order, DrinkResult result)
@@ -172,7 +202,19 @@ public class OrderManager : MonoBehaviour
         Debug.Log("[Orders] " + order.customerName + ": " + stars + " star(s) for " + order.recipe.displayName +
                   " (" + result.seconds.ToString("0.0") + " s" + (result.correct ? "" : ", missed: " + result.StepText) + ")");
 
-        yield return SayLine(order.customerName, ReactionFor(stars), order.recipe);
+        if (order.special == null)
+        {
+            yield return SayCustomer(order, ReactionFor(stars));
+        }
+        else
+        {
+            bool fast = stars >= 3;
+            yield return SayCustomer(order, fast ? order.special.threeStarsLine : order.special.twoStarsLine);
+            AudioManager.Play(Sfx.GreatJob);
+            yield return SayGrandma(order, fast ? order.special.threeStarsGrandmaLine : order.special.twoStarsGrandmaLine);
+            var story = StoryStateManager.Instance;
+            if (story != null && !string.IsNullOrWhiteSpace(order.special.servedFlag)) story.SetFlag(order.special.servedFlag);
+        }
 
         current = null;
         OnOrderServed?.Invoke(order.recipe, stars, result);
@@ -181,22 +223,55 @@ public class OrderManager : MonoBehaviour
         if (waiting.Count > 0) StartCoroutine(Open(waiting.Dequeue()));
     }
 
+    /// <summary>
+    /// Special order served wrong: both react ({step} = first wrong/missed step),
+    /// then the same drink starts again. Nothing is counted; the timer restarts.
+    /// </summary>
+    private IEnumerator Remake(Order order, DrinkResult result)
+    {
+        Debug.Log("[Orders] " + order.customerName + ": remake, missed: " + result.StepText);
+        yield return SayCustomer(order, order.special.mistakeLine.Replace("{step}", result.StepText));
+        AudioManager.Play(Sfx.TryAgain);
+        yield return SayGrandma(order, order.special.mistakeGrandmaLine.Replace("{step}", result.StepText));
+        OnOrderTaken?.Invoke(order.customerName, order.recipe);   // view back to the stations
+        session.StartDrink(order.recipe, false);
+    }
+
     // -----------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------
 
-    /// <summary>
-    /// Plays one line in the dialogue box under the customer's name and waits
-    /// until the player clicks it away (waits first if another conversation plays).
-    /// </summary>
-    private IEnumerator SayLine(string speakerName, string text, RecipeData recipe)
+    private void Place(Order order)
     {
+        if (current == null) StartCoroutine(Open(order));
+        else waiting.Enqueue(order);
+    }
+
+    /// <summary>A line from the ordering customer, under their own name.</summary>
+    private IEnumerator SayCustomer(Order order, string text)
+    {
+        var speaker = order.special != null ? Speaker.MrsLulu : Speaker.Customer;
+        return SayLine(speaker, order.customerName, text, order.recipe);
+    }
+
+    private IEnumerator SayGrandma(Order order, string text)
+    {
+        return SayLine(Speaker.Grandma, null, text, order.recipe);
+    }
+
+    /// <summary>
+    /// Plays one line in the dialogue box and waits until the player clicks it
+    /// away (waits first if another conversation plays). Empty text is skipped.
+    /// </summary>
+    private IEnumerator SayLine(Speaker speaker, string speakerName, string text, RecipeData recipe)
+    {
+        if (string.IsNullOrWhiteSpace(text)) yield break;
         var dm = DialogueManager.Instance;
         if (dm == null) yield break;
         while (dm.IsPlaying) yield return null;
 
         bool done = false;
-        if (!dm.PlayLine(Speaker.Customer, text, () => done = true, speakerName, recipe)) yield break;
+        if (!dm.PlayLine(speaker, text, () => done = true, speakerName, recipe)) yield break;
         while (!done) yield return null;
     }
 
