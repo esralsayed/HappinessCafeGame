@@ -1,0 +1,144 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4402873007199883217
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2938227191510464975}
+  - component: {fileID: 6846752695872991739}
+  - component: {fileID: 242818395471587886}
+  - component: {fileID: 3753231760215457270}
+  - component: {fileID: 8440820356853483316}
+  m_Layer: 0
+  m_Name: LevelManagers
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2938227191510464975
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4402873007199883217}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -5.57, y: 3.12108, z: 4.12568}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6846752695872991739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4402873007199883217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d4c1ff27de27e4eac632acaa6d9260, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrewingSession
+  testRecipe: {fileID: 0}
+  testGuided: 0
+  currentRecipe: {fileID: 0}
+  guided: 0
+  moves: []
+  secondsSoFar: 0
+--- !u!114 &242818395471587886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4402873007199883217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 486fd2c64f0794041bdd333d8aae5e57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialController
+  intro: {fileID: 11400000, guid: acb195e1aa2f7dc45a7e68f4ec1c7fe4, type: 2}
+  steps: {fileID: 11400000, guid: 7006c02d88efb914a93a007b8ff8e912, type: 2}
+  outro: {fileID: 11400000, guid: 0eb6eb0cd0b099a47acf5dc885432166, type: 2}
+  recipe: {fileID: 11400000, guid: de7e0bfb9061a864f81f29027e1d8750, type: 2}
+  beats:
+  - when: 0
+    action: 0
+    seconds: 4
+  - when: 1
+    action: 0
+    seconds: 4
+  - when: 1
+    action: 1
+    seconds: 4
+  - when: 1
+    action: 2
+    seconds: 4
+  - when: 1
+    action: 3
+    seconds: 4
+  - when: 1
+    action: 8
+    seconds: 4
+  interactor: {fileID: 0}
+  autoStartOnPlay: 0
+  onTutorialFinished:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &3753231760215457270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4402873007199883217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 929f4dbfcac9bde45ada0cbfa71f0100, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OrderManager
+  menu:
+  - {fileID: 11400000, guid: de7e0bfb9061a864f81f29027e1d8750, type: 2}
+  - {fileID: 11400000, guid: d1ad28c09928bb7479664f8eea9d744a, type: 2}
+  orderLines:
+  - I want {a} {drink}, please :)
+  - I'm running late, give me one {drink} quickly!
+  - I'd love to have {a} {drink} from you.
+  - Good morning! One {drink}, please!
+  - Let's try something new today! {drink}, please.
+  reactionOneStar: Hmmm, I hope you improve it next time :(
+  reactionTwoStars: Not bad, but not good.
+  reactionThreeStars: Amazing, I will get this again!
+  fastSeconds: 60
+--- !u!114 &8440820356853483316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4402873007199883217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c762d98c5371a7f47a0c1cca2e357a3f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelManager
+  levelNumber: 1
+  completeFlag: level1Complete
+  bonusRecipe: {fileID: 11400000, guid: d1ad28c09928bb7479664f8eea9d744a, type: 2}
+  tornPageLine: A torn page is restored!
+  spawner: {fileID: 0}
+  startOnPlay: 1
+  onLevelComplete:
+    m_PersistentCalls:
+      m_Calls: []
+  onLevelFailed:
+    m_PersistentCalls:
+      m_Calls: []

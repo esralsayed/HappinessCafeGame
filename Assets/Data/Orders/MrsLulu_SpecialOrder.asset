@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1528b36e80b06e44adb3be41434db97, type: 3}
+  m_Name: MrsLulu_SpecialOrder
+  m_EditorClassIdentifier: Assembly-CSharp::SpecialOrder
+  customerName: Mrs. Lulu
+  recipe: {fileID: 11400000, guid: babf945e599aa47489fe28c9c82955da, type: 2}
+  orderLine: So you're the new one. I'll have the house special, the Cinnamon Vanilla Latte. Let's see if you're as good as your grandmother.
+  mistakeLine: You forgot to {step}. Again, please.
+  mistakeGrandmaLine: Oh no, you forgot to {step}. Retry this again :)
+  twoStarsLine: Not bad. Not her level yet, but not bad.
+  twoStarsGrandmaLine: It is okay, you can try this again later!
+  threeStarsLine: "\u2026Hm. Just like it was in 1986. I'll be back next week."
+  threeStarsGrandmaLine: Very good my dear, it's amazing!
+  servedFlag: luluServed

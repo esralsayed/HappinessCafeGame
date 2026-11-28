@@ -7,6 +7,8 @@ using UnityEngine.AI;
 /// for it to end, a Rated customer orders through the OrderManager (or says its own
 /// order text in the dialogue box if the scene has none),
 /// then finds a chair (a fixed one if given, otherwise any free one) and sits down.
+/// A customer with a Special Order (Mrs. Lulu) orders that instead and stays at the
+/// counter, through any remakes, until served correctly.
 /// Spawned and started by CustomerSpawner.
 /// </summary>
 [RequireComponent(typeof(NavMeshAgent))]
@@ -19,6 +21,8 @@ public class Customer : MonoBehaviour
 
     public string customerName;
     public string order;
+    [Tooltip("Story customer's fixed order (Mrs. Lulu). Empty = normal customer.")]
+    public SpecialOrder specialOrder;
     [Tooltip("Stars for this customer's drink (1-3), -1 until served. Set by the OrderManager.")]
     public int starsReceived = -1;
 
@@ -66,6 +70,16 @@ public class Customer : MonoBehaviour
             tutorial.Begin();
             while (!lessonDone) yield return null;
             tutorial.OnTutorialFinished -= finished;
+            confirmed = true;
+        }
+        else if (specialOrder != null && OrderManager.Instance != null)
+        {
+            // Story customer: waits at the counter until the drink is served correctly
+            // (onDone runs only then, after the reaction lines).
+            bool served = false;
+            System.Action<int> onServed = stars => { starsReceived = stars; served = true; };
+            OrderManager.Instance.TakeSpecialOrder(specialOrder, onServed, transform);
+            while (!served) yield return null;
             confirmed = true;
         }
         else if (OrderManager.Instance != null)

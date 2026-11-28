@@ -14,7 +14,8 @@
 //                           Hidden in guided mode (Grandma's tutorial).
 //
 // The served cup is hidden again on the first move of the next drink.
-// All UI and cups are real objects set in the Inspector (no UI in code).
+// All UI is real objects set in the Inspector (no UI in code). The counter
+// cups belong to ServedCups (Room prefab).
 // Put this on the level's Managers object, next to BrewingSession.
 // =====================================================================
 using UnityEngine;
@@ -28,19 +29,13 @@ public class ServeController : MonoBehaviour
     [Tooltip("The Trash button. Hidden for the guided (tutorial) drink.")]
     public GameObject resetButton;
 
-    [Header("Served cups on the front counter (Room > ... > Served Cups)")]
-    public GameObject smallCup;
-    public GameObject mediumCup;
-    public GameObject largeCup;
-
     private BrewingSession session;
     private CupSize chosenCup = CupSize.Small;
 
-    /// <summary>Hides the panel and the served cups at the start.</summary>
+    /// <summary>Hides the panel at the start.</summary>
     private void Awake()
     {
         if (servePanel != null) servePanel.SetActive(false);
-        HideServedCups();
     }
 
     /// <summary>Connects to the level's BrewingSession (done in Start so its Awake has run).</summary>
@@ -77,7 +72,7 @@ public class ServeController : MonoBehaviour
     {
         if (move.action == StepAction.Serve || !session.IsBrewing) return;
 
-        if (session.Moves.Count == 1) HideServedCups();
+        if (session.Moves.Count == 1 && ServedCups.Instance != null) ServedCups.Instance.Hide();
 
         if (session.Moves.Count == session.CurrentRecipe.StepCount - 1) OpenPanel();
     }
@@ -133,19 +128,7 @@ public class ServeController : MonoBehaviour
     /// <summary>After the drink is served: shows the cup of the chosen size on the front counter.</summary>
     private void HandleServed(DrinkResult result)
     {
-        HideServedCups();
-        GameObject cup = chosenCup == CupSize.Large ? largeCup
-                       : chosenCup == CupSize.Medium ? mediumCup
-                       : smallCup;
-        if (cup != null) cup.SetActive(true);
-        else Debug.LogWarning("[Serve] The served cup for size " + chosenCup + " is not set.", this);
-    }
-
-    /// <summary>Hides all three served cups.</summary>
-    private void HideServedCups()
-    {
-        if (smallCup != null) smallCup.SetActive(false);
-        if (mediumCup != null) mediumCup.SetActive(false);
-        if (largeCup != null) largeCup.SetActive(false);
+        if (ServedCups.Instance != null) ServedCups.Instance.Show(chosenCup);
+        else Debug.LogWarning("[Serve] No ServedCups in this scene, so no cup is shown.", this);
     }
 }

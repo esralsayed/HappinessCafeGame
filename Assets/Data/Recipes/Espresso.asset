@@ -31,14 +31,14 @@ MonoBehaviour:
     flavour: 0
     forgotText: 
     promptText: 
-  - action: 2
+  - action: 3
     shots: 1
     cup: 0
     temperature: 60
     flavour: 0
     forgotText: 
     promptText: 
-  - action: 3
+  - action: 2
     shots: 1
     cup: 0
     temperature: 60

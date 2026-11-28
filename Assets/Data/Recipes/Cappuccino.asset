@@ -31,13 +31,6 @@ MonoBehaviour:
     flavour: 0
     forgotText: 
     promptText: 
-  - action: 2
-    shots: 1
-    cup: 0
-    temperature: 60
-    flavour: 0
-    forgotText: 
-    promptText: 
   - action: 3
     shots: 1
     cup: 1
@@ -45,14 +38,14 @@ MonoBehaviour:
     flavour: 0
     forgotText: 
     promptText: 
-  - action: 5
+  - action: 2
     shots: 1
     cup: 0
     temperature: 60
     flavour: 0
     forgotText: 
     promptText: 
-  - action: 6
+  - action: 5
     shots: 1
     cup: 0
     temperature: 60

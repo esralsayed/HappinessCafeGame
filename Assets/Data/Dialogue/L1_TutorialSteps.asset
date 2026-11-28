@@ -24,10 +24,10 @@ MonoBehaviour:
     text: Grind.
     setFlag: 
   - speaker: 0
-    text: Put it in the coffee machine and press espresso.
+    text: 'Choose a cup: small for espresso.'
     setFlag: 
   - speaker: 0
-    text: 'Choose a cup: small for espresso.'
+    text: Put it in the coffee machine and press espresso.
     setFlag: 
   - speaker: 0
     text: Take it and serve!

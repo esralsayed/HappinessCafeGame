@@ -288,6 +288,7 @@ public class StoryStateManager : MonoBehaviour
         if (!RequireProfile() || string.IsNullOrEmpty(recipeId) || active.unlockedRecipes.Contains(recipeId)) return;
         active.unlockedRecipes.Add(recipeId);
         Save();
+        AudioManager.Play(Sfx.NewRecipe);
     }
 
     /// <summary>True if the recipe has been unlocked for the active profile.</summary>

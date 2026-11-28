@@ -7,8 +7,8 @@
 //
 // Two ways to show text:
 //   Play(...)  A full conversation. Pauses the player (SetPaused: can still look
-//              and walk, stations blocked; the arrow appears only for choices), types
-//              each line, waits for click / Space / E, sets story flags,
+//              and walk, stations blocked), types each line, waits for the
+//              Next button, a quick click or Space / E / Enter, sets story flags,
 //              shows 0 or 2 choices at the end, then hands control back.
 //   PlayLine() One line played like a conversation (pause, click, close),
 //              optionally under a custom name. Used for customer orders.
@@ -54,12 +54,8 @@ public class DialogueManager : MonoBehaviour
     [Tooltip("Font for Grandma's lines (name + text).")] public TMP_FontAsset grandmaFont;
     [Tooltip("Font for every other speaker's lines (name + text).")] public TMP_FontAsset otherFont;
     public TMP_Text bodyText;
-    [Tooltip("'Next' / 'Done' hint. Shown only when a line is finished and waits for input.")]
-    public GameObject nextHint;
-    [Tooltip("Hint text on every line except the last.")]
-    public string nextText = "Click: Next";
-    [Tooltip("Hint text on the last line (no choices after it).")]
-    public string doneText = "Click: Done";
+    [Tooltip("Round Next button. Shown during a conversation; its On Click calls Advance().")]
+    public Button nextButton;
 
     [Header("Choices")]
     public GameObject choicesRoot;
@@ -137,19 +133,14 @@ public class DialogueManager : MonoBehaviour
     }
 
     /// <summary>
-    /// During Play: click / Space / E first finishes the typing, then goes to the
-    /// next line. Ignored while choices are shown and on the frame Play started
-    /// (so the key that opened the conversation does not skip line 1).
+    /// A quick click (on release, not a drag or a button) or Space / E / Enter
+    /// does the same as the Next button.
     /// </summary>
     private void Update()
     {
-        if (!IsPlaying || waitingForChoice || Time.frameCount == ignoreInputFrame) return;
-
-        bool pressed = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E);
-        if (!pressed) return;
-
-        if (typing) FinishTyping();
-        else NextLine();
+        bool pressed = PointerInput.Clicked || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) ||
+                       Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+        if (pressed) Advance();
     }
 
     // -----------------------------------------------------------------
@@ -212,7 +203,7 @@ public class DialogueManager : MonoBehaviour
         this.recipe = recipe;
         stepText = step;
         if (choicesRoot) choicesRoot.SetActive(false);
-        if (nextHint) nextHint.SetActive(false);
+        ShowNextButton(false);
         panel.SetActive(true);
         ShowSpeaker(speaker);
         StartTyping(Fill(text));
@@ -225,6 +216,43 @@ public class DialogueManager : MonoBehaviour
         StopTyping();
         IsSaying = false;
         panel.SetActive(false);
+    }
+
+    /// <summary>
+    /// Closes a running conversation without running what normally comes next
+    /// (no onFinished, no end flag, no OnDialogueEnded). Used by Skip.
+    /// </summary>
+    public void Cancel()
+    {
+        if (!IsPlaying) return;
+        StopTyping();
+        current = null;
+        onFinished = null;
+        IsPlaying = false;
+        waitingForChoice = false;
+        if (choicesRoot) choicesRoot.SetActive(false);
+        panel.SetActive(false);
+        FreeCursorEnd();
+        PlayerController.SetPaused(false);
+        ClearTemp();
+    }
+
+    /// <summary>
+    /// Next button On Click, click or key. First press finishes the typing, the next
+    /// one goes to the next line. Ignored outside a conversation, while choices are
+    /// shown, while a menu is open, and on the frame Play started (so the input that
+    /// opened the conversation does not skip line 1).
+    /// </summary>
+    public void Advance()
+    {
+        // Drop the button's selection, so Space / Enter cannot also "press" it (double skip).
+        if (nextButton && UnityEngine.EventSystems.EventSystem.current != null)
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+
+        if (!IsPlaying || waitingForChoice || PlayerController.UIOpen || Time.frameCount == ignoreInputFrame) return;
+
+        if (typing) FinishTyping();
+        else NextLine();
     }
 
     /// <summary>
@@ -267,6 +295,7 @@ public class DialogueManager : MonoBehaviour
     {
         var line = current.GetLine(lineIndex);
         ShowSpeaker(line.speaker);
+        ShowNextButton(true);
         SetFlag(line.setFlag);
         StartTyping(Fill(line.text));
         OnLineShown?.Invoke(current, lineIndex);
@@ -287,7 +316,7 @@ public class DialogueManager : MonoBehaviour
     private void ShowChoices()
     {
         waitingForChoice = true;
-        if (nextHint) nextHint.SetActive(false);
+        ShowNextButton(false);
         for (int i = 0; i < choiceButtons.Length; i++)
         {
             bool has = i < current.choices.Count;
@@ -345,6 +374,11 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
+    private void ShowNextButton(bool show)
+    {
+        if (nextButton) nextButton.gameObject.SetActive(show);
+    }
+
     /// <summary>Hides the arrow again after the choice buttons (back to Paused / Playing).</summary>
     private void FreeCursorEnd()
     {
@@ -388,7 +422,6 @@ public class DialogueManager : MonoBehaviour
         StopTyping();
         bodyText.text = text;
         bodyText.maxVisibleCharacters = 0;
-        if (nextHint) nextHint.SetActive(false);
         typeRoutine = StartCoroutine(TypeRoutine());
     }
 
@@ -407,18 +440,11 @@ public class DialogueManager : MonoBehaviour
         FinishTyping();
     }
 
-    /// <summary>Shows the whole line at once; shows the Next hint during a conversation.</summary>
+    /// <summary>Shows the whole line at once.</summary>
     private void FinishTyping()
     {
         StopTyping();
         bodyText.maxVisibleCharacters = int.MaxValue;
-        if (!nextHint) return;
-        bool show = IsPlaying && !waitingForChoice;
-        nextHint.SetActive(show);
-        if (!show) return;
-        bool last = lineIndex >= current.LineCount - 1 && !current.HasChoices;
-        var hint = nextHint.GetComponent<TMP_Text>();
-        if (hint) hint.text = last ? doneText : nextText;
     }
 
     private void StopTyping()

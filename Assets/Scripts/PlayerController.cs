@@ -1,15 +1,16 @@
 // =====================================================================
 // PlayerController.cs
 // ---------------------------------------------------------------------
-// First-person barista: mouse-look (cursor hidden + locked), WASD, jump.
+// First-person barista: drag to look (hold the left button and drag, as if
+// grabbing the scene; see PointerInput), WASD, jump. The cursor is always
+// visible and free, so stations and buttons are clicked with the pointer.
 //
 // Three states (static, so any script can switch them):
-//   Playing  : look + walk; cursor hidden and locked.
-//   Paused   : someone is talking. Look + walk still work (no freeze), cursor
-//              stays hidden + locked (SetPaused). Stations and jump are blocked,
-//              so click / Space / E only continue the dialogue.
-//   UI open  : real buttons on screen (ending choice, Serve panel). Frozen,
-//              arrow cursor shown (SetUIOpen).
+//   Playing  : look + walk, stations clickable.
+//   Paused   : someone is talking (SetPaused). Look + walk still work; stations
+//              and jump are blocked, so click / Space / E / Enter only continue
+//              the dialogue.
+//   UI open  : a menu or panel is on screen (SetUIOpen). No look, no walking.
 // InputBlocked is true in Paused or UI open, and for the one frame after
 // either ends, so the click that closes a dialogue never also uses a station.
 // =====================================================================
@@ -20,7 +21,8 @@ public class PlayerController : MonoBehaviour
 {
     public float moveSpeed = 3f;
     public float jumpHeight = 1f;
-    public float mouseSensitivity = 2f;
+    [Tooltip("Degrees the view turns per pixel dragged (on a 1080p screen, scaled for other sizes).")]
+    public float dragSensitivity = 0.15f;
     public Transform cameraPivot;
 
     public static bool UIOpen { get; private set; }
@@ -42,25 +44,17 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         cc = GetComponent<CharacterController>();
-        SetCursorLocked(true);
+        FreeCursor();
     }
 
     void Update()
     {
-        // Esc frees the cursor, clicking back into the game locks it again
-        if (!UIOpen)
+        // Look around: only while dragging. Grab feel: drag left = look right, drag up = look down.
+        if (PointerInput.IsDragging && !UIOpen)
         {
-            if (Input.GetKeyDown(KeyCode.Escape)) SetCursorLocked(false);
-            else if (Input.GetMouseButtonDown(0)) SetCursorLocked(true);
-        }
-
-        // Look around
-        if (Cursor.lockState == CursorLockMode.Locked && !UIOpen)
-        {
-            float mx = Input.GetAxis("Mouse X") * mouseSensitivity;
-            float my = Input.GetAxis("Mouse Y") * mouseSensitivity;
-            transform.Rotate(0f, mx, 0f);
-            pitch = Mathf.Clamp(pitch - my, -80f, 80f);
+            Vector2 turn = PointerInput.DragDelta * (dragSensitivity * 1080f / Screen.height);
+            transform.Rotate(0f, -turn.x, 0f);
+            pitch = Mathf.Clamp(pitch + turn.y, -80f, 80f);
             cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
@@ -101,28 +95,29 @@ public class PlayerController : MonoBehaviour
         cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
-    // While a UI panel is open the player stands still and the cursor is free to click it
+    // While a UI panel is open the player stands still and cannot look around
     public static void SetUIOpen(bool open)
     {
         UIOpen = open;
         if (!open) unblockFrame = Time.frameCount;
-        SetCursorLocked(!open);
+        FreeCursor();
     }
 
     /// <summary>
     /// Someone is talking: blocks stations and jump (InputBlocked) but keeps looking and
-    /// walking, and keeps the cursor hidden and locked (no arrow).
+    /// walking.
     /// </summary>
     public static void SetPaused(bool paused)
     {
         Paused = paused;
         if (!paused) unblockFrame = Time.frameCount;
-        if (!UIOpen) SetCursorLocked(true);
+        FreeCursor();
     }
 
-    static void SetCursorLocked(bool locked)
+    /// <summary>The pointer is always visible and unlocked.</summary>
+    static void FreeCursor()
     {
-        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !locked;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 }

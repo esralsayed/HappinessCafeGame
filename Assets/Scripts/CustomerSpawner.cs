@@ -16,6 +16,8 @@ public class CustomerVisit
     [TextArea, Tooltip("Empty = random order")] public string order;
     [Tooltip("Empty = random model")] public Customer prefab;
     [Tooltip("Empty = any free chair")] public CustomerSeat seat;
+    [Tooltip("Story customer's fixed order (Mrs. Lulu). Keep Kind = Rated. Empty = normal visit.")]
+    public SpecialOrder specialOrder;
 }
 
 /// <summary>
@@ -75,16 +77,20 @@ public class CustomerSpawner : MonoBehaviour
             // Fill any empty field from the pools
             Customer prefab = visit.prefab != null ? visit.prefab
                             : customerModels.Count > 0 ? Pick(customerModels) : customerPrefab;
-            string nameText = string.IsNullOrEmpty(visit.customerName) ? Pick(randomNames) : visit.customerName;
+            string nameText = !string.IsNullOrEmpty(visit.customerName) ? visit.customerName
+                            : visit.specialOrder != null ? visit.specialOrder.customerName : Pick(randomNames);
             string orderText = string.IsNullOrEmpty(visit.order) ? Pick(randomOrders) : visit.order;
 
             bool ordered = false;
+            AudioManager.Play(Sfx.DoorOpen);
             yield return SwingDoor(doorOpenAngle);
             Customer customer = Instantiate(prefab, spawnPoint.position, spawnPoint.rotation);
+            customer.specialOrder = visit.specialOrder;
             customer.Begin(nameText, orderText, orderSpot.position, orderSpot.forward,
                            () => ordered = true, visit.seat, visit.kind);
             OnCustomerEntered?.Invoke(customer, visit.kind);
             yield return new WaitForSeconds(doorHoldTime);
+            AudioManager.Play(Sfx.DoorClose);
             yield return SwingDoor(-doorOpenAngle);
 
             while (!ordered) yield return null;   // wait until this customer's order is taken
